@@ -22,35 +22,34 @@ export class CommentsGateway
   @WebSocketServer()
   server: Server;
 
-  // Track connected users: socketId -> username
+  // socketId → username
   private connectedUsers = new Map<string, string>();
 
   constructor(private readonly commentsService: CommentsService) {}
 
-  // ─── Lifecycle ────────────────────────────────────────────────────────────
+  // ─── Lifecycle ────────────────────────────────────────────────────────
 
   handleConnection(client: Socket) {
     console.log(`✅ Client connected: ${client.id}`);
 
-    // Send existing comments to the newly connected client
-    const existingComments = this.commentsService.getAll();
-    client.emit('load_comments', existingComments);
+    // Send the FULL nested tree (loaded from disk) to this client only
+    const tree = this.commentsService.getAll();
+    client.emit('load_comments', tree);
 
-    // Broadcast updated online count
     this.broadcastOnlineCount();
   }
 
   handleDisconnect(client: Socket) {
     const username = this.connectedUsers.get(client.id);
     this.connectedUsers.delete(client.id);
-    console.log(`❌ Client disconnected: ${client.id} (${username ?? 'unknown'})`);
+    console.log(`❌ Disconnected: ${client.id} (${username ?? 'unknown'})`);
     this.broadcastOnlineCount();
   }
 
-  // ─── Events ───────────────────────────────────────────────────────────────
+  // ─── Socket Events ────────────────────────────────────────────────────
 
   /**
-   * Client registers a username when they join.
+   * Client registers their username on connect.
    * Payload: { username: string }
    */
   @SubscribeMessage('set_username')
@@ -63,7 +62,7 @@ export class CommentsGateway
   }
 
   /**
-   * Client submits a new comment.
+   * New top-level comment.
    * Payload: { username: string; text: string }
    */
   @SubscribeMessage('add_comment')
@@ -73,21 +72,56 @@ export class CommentsGateway
   ) {
     if (!data.text?.trim() || !data.username?.trim()) return;
 
-    const comment = this.commentsService.add(data.username, data.text.trim());
+    const comment = this.commentsService.add(
+      data.username.trim(),
+      data.text.trim(),
+    );
 
-    // Broadcast the new comment to ALL connected clients
+    // Broadcast to ALL clients — frontend prepends it
     this.server.emit('new_comment', comment);
 
-    // Send a notification to everyone EXCEPT the sender
+    // Notify everyone except the sender
     client.broadcast.emit('comment_notification', {
       username: data.username,
       text: data.text.trim(),
     });
 
-    console.log(`💬 New comment from ${data.username}: ${data.text}`);
+    console.log(`💬 Comment by ${data.username}: ${data.text}`);
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
+  /**
+   * Reply to an existing comment.
+   * Payload: { parentId: string; username: string; text: string }
+   */
+  @SubscribeMessage('add_reply')
+  handleAddReply(
+    @MessageBody() data: { parentId: string; username: string; text: string },
+    @ConnectedSocket() client: Socket,
+  ) {
+    if (!data.text?.trim() || !data.username?.trim() || !data.parentId) return;
+
+    const reply = this.commentsService.addReply(
+      data.parentId,
+      data.username.trim(),
+      data.text.trim(),
+    );
+
+    if (!reply) return;
+
+    // Broadcast reply to ALL clients
+    // Frontend will find the matching comment by reply.parentId and append it
+    this.server.emit('new_reply', reply);
+
+    // Notify others
+    client.broadcast.emit('comment_notification', {
+      username: data.username,
+      text: `↩ replied: ${data.text.trim()}`,
+    });
+
+    console.log(`↩ Reply by ${data.username} on ${data.parentId}: ${data.text}`);
+  }
+
+  // ─── Helpers ──────────────────────────────────────────────────────────
 
   private broadcastOnlineCount() {
     this.server.emit('online_count', this.server.sockets.sockets.size);

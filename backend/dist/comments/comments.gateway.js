@@ -23,14 +23,14 @@ let CommentsGateway = class CommentsGateway {
     }
     handleConnection(client) {
         console.log(`✅ Client connected: ${client.id}`);
-        const existingComments = this.commentsService.getAll();
-        client.emit('load_comments', existingComments);
+        const tree = this.commentsService.getAll();
+        client.emit('load_comments', tree);
         this.broadcastOnlineCount();
     }
     handleDisconnect(client) {
         const username = this.connectedUsers.get(client.id);
         this.connectedUsers.delete(client.id);
-        console.log(`❌ Client disconnected: ${client.id} (${username ?? 'unknown'})`);
+        console.log(`❌ Disconnected: ${client.id} (${username ?? 'unknown'})`);
         this.broadcastOnlineCount();
     }
     handleSetUsername(data, client) {
@@ -40,13 +40,26 @@ let CommentsGateway = class CommentsGateway {
     handleAddComment(data, client) {
         if (!data.text?.trim() || !data.username?.trim())
             return;
-        const comment = this.commentsService.add(data.username, data.text.trim());
+        const comment = this.commentsService.add(data.username.trim(), data.text.trim());
         this.server.emit('new_comment', comment);
         client.broadcast.emit('comment_notification', {
             username: data.username,
             text: data.text.trim(),
         });
-        console.log(`💬 New comment from ${data.username}: ${data.text}`);
+        console.log(`💬 Comment by ${data.username}: ${data.text}`);
+    }
+    handleAddReply(data, client) {
+        if (!data.text?.trim() || !data.username?.trim() || !data.parentId)
+            return;
+        const reply = this.commentsService.addReply(data.parentId, data.username.trim(), data.text.trim());
+        if (!reply)
+            return;
+        this.server.emit('new_reply', reply);
+        client.broadcast.emit('comment_notification', {
+            username: data.username,
+            text: `↩ replied: ${data.text.trim()}`,
+        });
+        console.log(`↩ Reply by ${data.username} on ${data.parentId}: ${data.text}`);
     }
     broadcastOnlineCount() {
         this.server.emit('online_count', this.server.sockets.sockets.size);
@@ -73,6 +86,14 @@ __decorate([
     __metadata("design:paramtypes", [Object, socket_io_1.Socket]),
     __metadata("design:returntype", void 0)
 ], CommentsGateway.prototype, "handleAddComment", null);
+__decorate([
+    (0, websockets_1.SubscribeMessage)('add_reply'),
+    __param(0, (0, websockets_1.MessageBody)()),
+    __param(1, (0, websockets_1.ConnectedSocket)()),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", [Object, socket_io_1.Socket]),
+    __metadata("design:returntype", void 0)
+], CommentsGateway.prototype, "handleAddReply", null);
 exports.CommentsGateway = CommentsGateway = __decorate([
     (0, websockets_1.WebSocketGateway)({
         cors: {

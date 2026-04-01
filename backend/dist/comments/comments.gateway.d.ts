@@ -15,5 +15,10 @@ export declare class CommentsGateway implements OnGatewayConnection, OnGatewayDi
         username: string;
         text: string;
     }, client: Socket): void;
+    handleAddReply(data: {
+        parentId: string;
+        username: string;
+        text: string;
+    }, client: Socket): void;
     private broadcastOnlineCount;
 }

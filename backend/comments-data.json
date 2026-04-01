@@ -1,0 +1,63 @@
+[
+  {
+    "id": "1",
+    "username": "Alice",
+    "text": "Welcome to the real-time comment system! 🎉",
+    "timestamp": "2026-03-31T08:07:56.265Z",
+    "avatar": "A",
+    "parentId": null,
+    "replies": []
+  },
+  {
+    "id": "1774944575238",
+    "username": "jwjw",
+    "text": "hhdjd",
+    "timestamp": "2026-03-31T08:09:35.238Z",
+    "avatar": "J",
+    "parentId": null,
+    "replies": []
+  },
+  {
+    "id": "1774947836017",
+    "username": "fatima",
+    "text": "hhhh",
+    "timestamp": "2026-03-31T09:03:56.017Z",
+    "avatar": "F",
+    "parentId": null,
+    "replies": []
+  },
+  {
+    "id": "1774947842237_r",
+    "username": "fatima",
+    "text": "yes",
+    "timestamp": "2026-03-31T09:04:02.237Z",
+    "avatar": "F",
+    "parentId": "1774947836017"
+  },
+  {
+    "id": "1774947923697",
+    "username": "mairah",
+    "text": "how are you",
+    "timestamp": "2026-03-31T09:05:23.697Z",
+    "avatar": "M",
+    "parentId": null,
+    "replies": []
+  },
+  {
+    "id": "1774947939780_r",
+    "username": "fatima",
+    "text": "fine",
+    "timestamp": "2026-03-31T09:05:39.780Z",
+    "avatar": "F",
+    "parentId": "1774947923697"
+  },
+  {
+    "id": "1775049155253",
+    "username": "ali",
+    "text": "heloo",
+    "timestamp": "2026-04-01T13:12:35.254Z",
+    "avatar": "A",
+    "parentId": null,
+    "replies": []
+  }
+]
